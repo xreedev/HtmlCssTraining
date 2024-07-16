@@ -205,9 +205,11 @@ height: 100%;
 }
 .arrow-sign{
     display: inline-block;
-    vertical-align: top;
+}
+.arrow-box{
+    padding: 5px;
 }
 .arrow-box img{
-    width: 20px;
-    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
 }

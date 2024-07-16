@@ -100,6 +100,33 @@ height: 100%;
         color: red;
     }
 }
+
+.sub-side-box{
+    margin: 0 0 0 15px ;
+    button{
+        vertical-align:  middle;
+        color:black;
+        background-color:white ;
+        border: none;
+        border-spacing: 10px;
+        text-align: left;
+        margin: 0 0 0 5px;
+    }
+     img{
+        display: inline-block;
+        vertical-align:  middle;
+        height: 15px;
+        width:15px;
+        border: 1px solid rgb(214, 168, 168);
+        border-radius: 100%;
+        box-shadow: 5px;
+        padding: 5px;
+    }
+
+    .red{
+        color: red;
+    }
+}
  /* styles for content right elements*/
 .content-heading{
     margin: 25px 0 0 0;
@@ -115,10 +142,8 @@ height: 100%;
     vertical-align: top;
     width: 100%;
 }
-.searchbox{
-    select{
-        width: 500px;
-    }
+.searchbox select{
+    width: 500px;
 }
 
 .right-box{

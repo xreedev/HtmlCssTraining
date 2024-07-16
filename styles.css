@@ -2,6 +2,7 @@
    margin: 0;
    padding: 0; 
 }
+
 body,html{
     background-color: #faf5f0;
     font-weight: bold;
@@ -9,11 +10,23 @@ body,html{
     width: 100%;
     height: 100%;
 }
+
+.logo-box,.side-box p,
+.side-bar,.main,.right-box,.options p, .line1,.line2,
+.content-box, .content-box2{
+    display:inline-block;
+}
+.profile-box p,.logo-image,.logo-text,.side-box img,.sub-side-box button,
+.sub-side-box img{
+    display:inline-block;
+    vertical-align : middle;    
+}
+
 .side-button.red{
     color: red;
 }
 .side-box.blur{
-    filter: blur(1px);
+    opacity: 40%;
 }
 .red-box{
     background-color: red;
@@ -23,56 +36,49 @@ body,html{
 .header-box{
     background-color: white;
     padding: 10px;
+    height:8%;
 }
 .profile-box{
     margin: 0 10px 0 0;
     float: right;
 }
-.profile-box p{
-    display: inline-block;
-    vertical-align:  middle;    
-}
-.logo-box{
-    display: inline-block;
+
+.side-box p{
+    color: red;
+    margin-left: 75px;
 }
 .logo-image{
     height: 50px;
     margin-left: 7px;
-    width: 5s0px;
-    display: inline-block;
-    vertical-align:  middle;
+    width: 50px;
 }
 .logo-text{
     color: red;
-    display: inline-block;
     text-decoration: none;
     font-size: 30px;
-    vertical-align:  middle;
     text-align: center;
 }
 /* styles for content page elements*/
 .contents-page{
-    margin: 5px 0 0 0;
+margin: 5px 0 0 0;
 display: inline-block;
-
+height: calc(84% - 4px);
 }
 /* styles for sidebar elements*/
 
 .side-bar{
     width: 200px;
-    display: inline-block;
     background-color:white;
     padding: 1px 5px 20px 5px;
     overflow-y: auto;
     scroll-behavior: auto;
+    height: 100%;
 }
 
 .side-box{
     margin: 15px 0 10px 0px;
-
 }
 .side-box button{
-    vertical-align:  middle;
     color:black;
     background-color:white ;
     border: none;
@@ -82,8 +88,6 @@ display: inline-block;
     margin: 0 0 0 5px;
 }
 .side-box img{
-    display: inline-block;
-    vertical-align:  middle;
     height: 15px;
     width:15px;
     border: 1px solid rgb(214, 168, 168);
@@ -98,7 +102,6 @@ display: inline-block;
     margin: 0 0 0 15px ;
 }
 .sub-side-box button{
-        vertical-align:  middle;
         color:black;
         font-family: 'Noto Sans' ,sans-serif;
         background-color:white ;
@@ -108,8 +111,6 @@ display: inline-block;
 }
 
 .sub-side-box img{
-    display: inline-block;
-    vertical-align:  middle;
     height: 15px;
     width:15px;
     border: 1px solid rgb(214, 168, 168);
@@ -125,23 +126,23 @@ display: inline-block;
 }
 .main{
     padding: 15px;
-    display: inline-block;
     background-color: white;
     vertical-align: top;
+    overflow-y: auto;
+    scroll-behavior: smooth;
 }
 .searchbox select{
     width: 500px;
+    height: 25px;
 }
-
 .right-box{
-    display: inline-block;
     vertical-align: top;
     width: calc(100% - 224px);
+    height: 100%;
     margin-left: 10px;
 }
 .line{
-    margin: 10px 0 0 0;
-    
+    margin: 10px 0 0 0;  
 }
 .options{
     padding: 10px;
@@ -150,41 +151,33 @@ display: inline-block;
     color: red;
     border-bottom:5px solid red;
 }
-.options p{
- display: inline-block;
-}
 .info{
-    /* padding: 15px; */
     background-color: #faf5f0;
 }
  /* styles for sub side box elements*/
  .line1 {
-    display: inline-block;
     font-size: smaller;
  }
  .line1 p,.line2 p{
     margin-top: 10px;
  }
 .line2{
-    display: inline-block;
     font-size: smaller;
     margin: 0 0 0 35%;
 }
  .content-box{
-    display: inline-block;
     background-color: #faf5f0;
     width: 500px;
     padding: 15px;
  }
  .content-box2{
-    display: inline-block;
     background-color: #ffffff;
     width: 500px;
     padding: 15px;
  }
  .sub-info{
     padding: 2px;
-    overflow-y: auto;
+    overflow: auto;
     scroll-behavior: auto;
  }
 .line-heading{
@@ -193,7 +186,9 @@ display: inline-block;
 .info-box{
     padding: 0 5px 5px 5px;
     background-color: #ffffff;
-    font-weight: bold;
+    font-weight: bold;  
+    overflow: auto;
+    scroll-behavior: auto;
     font-size: small;
 }
 .selections{
@@ -239,4 +234,3 @@ display: inline-block;
 .empty-div{
     height:90px;
 }
-

@@ -3,21 +3,24 @@
    padding: 0; 
 }
 body,html{
-    height: 100vh;
-    width: 100vw;
     background-color: #faf5f0;
-    overflow: hidden;
+    font-weight: bold;
+    box-sizing: content-box;
+}
+.side-button.red{
+    color: red;
+}
+.side-box.blur{
+    filter: blur(1px);
 }
 .red-box{
     background-color: red;
-    height: 7px;
+    height: 4px;
     width:100%;
 }
 .header-box{
     background-color: white;
-    padding: 3px;
-    width: 100%;
-    height: 6%;
+    padding: 10px;
 }
 .profile-box{
     /* display: inline-block; */
@@ -32,22 +35,13 @@ body,html{
 .logo-box{
     display: inline-block;
 }
-/* .empty{
-    width: 65%;
-    display:inline-block;
-} */
 .logo-image{
-    height: 30px;
+    height: 50px;
     margin-left: 7px;
-    width: 30px;
+    width: 5s0px;
     display: inline-block;
     vertical-align:  middle;
 }
-/* .login-text{
-    display: inline-block;
-    font-size: 15px;
-    vertical-align:  middle; 
-} */
 .logo-text{
     color: red;
     display: inline-block;
@@ -69,63 +63,63 @@ height: 100%;
 .side-bar{
     width: 200px;
     display: inline-block;
-    height: 94%;
     background-color:white;
     padding: 1px 5px 20px 5px;
+    overflow-y: auto;
+    height: 100%;
+    scroll-behavior: auto;
 }
 
 .side-box{
     margin: 15px 0 10px 0px;
-    button{
-        vertical-align:  middle;
-        color:black;
-        background-color:white ;
-        border: none;
-        border-spacing: 10px;
-        text-align: left;
-        margin: 0 0 0 5px;
-    }
-     img{
-        display: inline-block;
-        vertical-align:  middle;
-        height: 15px;
-        width:15px;
-        border: 1px solid rgb(214, 168, 168);
-        border-radius: 100%;
-        box-shadow: 5px;
-        padding: 5px;
-    }
 
-    .red{
-        color: red;
-    }
 }
-
+.side-box button{
+    vertical-align:  middle;
+    color:black;
+    background-color:white ;
+    border: none;
+    border-spacing: 10px;
+    font-weight: bold;
+    text-align: left;
+    margin: 0 0 0 5px;
+}
+.side-box img{
+    display: inline-block;
+    vertical-align:  middle;
+    height: 15px;
+    width:15px;
+    border: 1px solid rgb(214, 168, 168);
+    border-radius: 100%;
+    box-shadow: 5px;
+    padding: 5px;
+}
+.red{
+    color: red;
+}
 .sub-side-box{
     margin: 0 0 0 15px ;
-    button{
+}
+.sub-side-box button{
         vertical-align:  middle;
         color:black;
+        font-family: 'Noto Sans' ,sans-serif;
         background-color:white ;
         border: none;
         border-spacing: 10px;
         text-align: left;
         margin: 0 0 0 5px;
-    }
-     img{
-        display: inline-block;
-        vertical-align:  middle;
-        height: 15px;
-        width:15px;
-        border: 1px solid rgb(214, 168, 168);
-        border-radius: 100%;
-        box-shadow: 5px;
-        padding: 5px;
-    }
+}
 
-    .red{
-        color: red;
-    }
+.sub-side-box img{
+    display: inline-block;
+    vertical-align:  middle;
+    height: 15px;
+    width:15px;
+    border: 1px solid rgb(214, 168, 168);
+    border-radius: 100%;
+    box-shadow: 5px;
+    padding: 5px;
 }
  /* styles for content right elements*/
 .content-heading{
@@ -140,20 +134,28 @@ height: 100%;
     display: inline-block;
     background-color: white;
     vertical-align: top;
-    width: 100%;
 }
 .searchbox select{
     width: 500px;
+    
 }
 
 .right-box{
     display: inline-block;
     vertical-align: top;
-    width: calc(100% - 218px);
+    width: calc(100% - 224px);
+    margin-left: 10px;
 }
 .line{
     margin: 10px 0 0 0;
-    width: 100%;
+    
+}
+.options{
+    padding: 10px;
+}
+.options-selected{
+    color: red;
+    border-bottom:5px solid red;
 }
 .options p{
  display: inline-block;
@@ -165,9 +167,14 @@ height: 100%;
  /* styles for sub side box elements*/
  .line1 {
     display: inline-block;
+    font-size: smaller;
+ }
+ .line1 p,.line2 p{
+    margin-top: 10px;
  }
 .line2{
     display: inline-block;
+    font-size: smaller;
     margin: 0 0 0 35%;
 }
  .content-box{
@@ -184,32 +191,58 @@ height: 100%;
  }
  .sub-info{
     padding: 2px;
+    overflow-y: auto;
+    scroll-behavior: auto;
  }
 .line-heading{
     background-color: #faf5f0;
 }
 .info-box{
-    padding: 15px;
+    padding: 0 5px 5px 5px;
     background-color: #ffffff;
+    font-weight: bold;
+    font-size: small;
+}
+.selections{
+    text-align: center;
 }
 .selection{
+    margin-top: 15px;
+}
+.heading-left,.heading-right,.arrow-image{
     display: inline-block;
-    width: 47%;
+    text-align: left;
+}
+.arrow-image img{
+    width: 15px;
+    height: 15px;
+}
+.option-button{
+    background-color: #ffffff;
+    width:200px;
+    font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+    height: 22px;
+}
+.final-button button{
+    float: right;
+    margin: 10px;
+}
+.submit-button{
+    border-radius: 16px;
+    width:90px;
+    height: 25px;
+    background-color: red;
+    border: none;
+    color: #ffffff;
+}
+.save-button{
+    height: 25px;
+    padding: 0 10px 0 10px;
+    border-radius: 16px;
+    background-color: white;
+    color: black;
+}
+.empty-div{
+    height:90px;
 }
 
-.select-button{
-    display: block;
-    width: 100%;
-    height: 20px;
-    margin: 5px;
-}
-.arrow-sign{
-    display: inline-block;
-}
-.arrow-box{
-    padding: 5px;
-}
-.arrow-box img{
-    max-width: 20px;
-    max-height: 20px;
-}

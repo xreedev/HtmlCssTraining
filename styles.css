@@ -17,11 +17,16 @@ body,html{
     display:inline-block;
 }
 .profile-box p,.logo-image,.logo-text,.side-box img,.sub-side-box button,
-.sub-side-box img{
+.sub-side-box img,.resource-image{
     display:inline-block;
     vertical-align : middle;    
 }
-
+.resource-image{
+    border: 1px solid rgb(214, 168, 168);
+    border-radius: 100%;
+    box-shadow: 5px;
+    padding: 5px;
+}
 .side-button.red{
     color: red;
 }
@@ -90,10 +95,6 @@ height: calc(84% - 4px);
 .side-box img{
     height: 15px;
     width:15px;
-    border: 1px solid rgb(214, 168, 168);
-    border-radius: 100%;
-    box-shadow: 5px;
-    padding: 5px;
 }
 .red{
     color: red;
@@ -109,14 +110,9 @@ height: calc(84% - 4px);
         text-align: left;
         margin: 0 0 0 5px;
 }
-
 .sub-side-box img{
     height: 15px;
     width:15px;
-    border: 1px solid rgb(214, 168, 168);
-    border-radius: 100%;
-    box-shadow: 5px;
-    padding: 5px;
 }
  /* styles for content right elements*/
 .content-heading{

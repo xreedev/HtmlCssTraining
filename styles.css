@@ -7,8 +7,11 @@ body,
 html {
   background-color: #faf5f0;
   font-weight: bold;
-  box-sizing: border-box;
+  box-sizing: content-box;
   height: 100%;
+  width: 100%;
+  overflow: hidden;
+  max-width: 2000px;
 }
 
 .logo-box,
@@ -86,6 +89,7 @@ html {
   margin: 5px 0 0 0;
   display: inline-block;
   height: calc(100% - 45px);
+  width:100%;
 }
 /* styles for sidebar elements*/
 .side-bar {
@@ -143,15 +147,18 @@ html {
   overflow-y: auto;
   scroll-behavior: smooth;
   border-radius: 5px;
+  width: 100%;
+  height: calc(100% - );
 }
 .searchbox select {
   width: 500px;
   height: 25px;
 }
 .right-box {
-  width: calc(100% - 224px);
+  width: calc(100% - 265px);
   margin-left: 10px;
   padding:0 0 10px 0;
+  height: calc(100% - 45px);
 }
 .line {
   margin: 10px 0 0 0;
@@ -163,35 +170,26 @@ html {
   color: red;
   border-bottom: 5px solid red;
 }
-.info {
-  background-color: #faf5f0;
-}
 /* styles for sub side box elements*/
-.line1 {
+.line1,.line2 {
+    width: 45%;
   font-size: smaller;
 }
 .line1 p,
 .line2 p {
   margin-top: 10px;
 }
-.line2 {
-  font-size: smaller;
-  margin: 0 0 0 35%;
-}
+
 .content-box {
   background-color: #faf5f0;
-  width: 500px;
-  padding: 15px;
-}
-.content-box2 {
-  background-color: #ffffff;
-  width: 500px;
-  padding: 15px;
+  width: calc(50% - 25px);
+  padding: 10px;
 }
 .sub-info {
-  padding: 2px;
+  height: 100%;
   overflow: auto;
   scroll-behavior: auto;
+  background-color: #faf5f0;
 }
 .line-heading {
   background-color: #faf5f0;
@@ -210,7 +208,9 @@ html {
 .selection {
   margin-top: 15px;
 }
-
+.content-boxes{
+    width: 100%;
+}
 .arrow-image img {
   width: 15px;
   height: 15px;

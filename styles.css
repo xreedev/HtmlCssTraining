@@ -148,7 +148,6 @@ html {
   scroll-behavior: smooth;
   border-radius: 5px;
   width: 100%;
-  height: calc(100% - );
 }
 .searchbox select {
   width: 500px;

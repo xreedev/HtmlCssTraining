@@ -7,13 +7,11 @@ body,
 html {
   background-color: #faf5f0;
   font-weight: bold;
-  box-sizing: content-box;
-  width: 100%;
+  box-sizing: border-box;
   height: 100%;
 }
 
 .logo-box,
-.side-box p,
 .side-bar,
 .main,
 .right-box,
@@ -23,16 +21,24 @@ html {
 .content-box,
 .content-box2 {
   display: inline-block;
+  vertical-align: top;
 }
 .profile-box p,
 .logo-image,
 .logo-text,
 .side-box img,
+.side-box p,
 .sub-side-box button,
 .sub-side-box img,
 .resource-image {
   display: inline-block;
   vertical-align: middle;
+}
+.heading-left,
+.heading-right,
+.arrow-image {
+  display: inline-block;
+  text-align: left;
 }
 .resource-image {
   border: 1px solid rgb(214, 168, 168);
@@ -53,22 +59,21 @@ html {
 }
 .header-box {
   background-color: white;
-  padding: 10px;
-  height: 8%;
+  padding: 8px;
+  height:45px;
 }
 .profile-box {
   margin: 0 10px 0 0;
   float: right;
 }
-
 .side-box p {
   color: red;
   margin-left: 75px;
 }
 .logo-image {
-  height: 50px;
+  height: 45px;
   margin-left: 7px;
-  width: 50px;
+  width: 45px;
 }
 .logo-text {
   color: red;
@@ -80,10 +85,9 @@ html {
 .contents-page {
   margin: 5px 0 0 0;
   display: inline-block;
-  height: calc(84% - 4px);
+  height: calc(100% - 45px);
 }
 /* styles for sidebar elements*/
-
 .side-bar {
   width: 200px;
   background-color: white;
@@ -91,8 +95,8 @@ html {
   overflow-y: auto;
   scroll-behavior: auto;
   height: 100%;
+  border-radius: 5px;
 }
-
 .side-box {
   margin: 15px 0 10px 0px;
 }
@@ -134,21 +138,20 @@ html {
   font-weight: bold;
 }
 .main {
-  padding: 15px;
+  padding: 10px;
   background-color: white;
-  vertical-align: top;
   overflow-y: auto;
   scroll-behavior: smooth;
+  border-radius: 5px;
 }
 .searchbox select {
   width: 500px;
   height: 25px;
 }
 .right-box {
-  vertical-align: top;
   width: calc(100% - 224px);
-  height: 100%;
   margin-left: 10px;
+  padding:0 0 10px 0;
 }
 .line {
   margin: 10px 0 0 0;
@@ -207,12 +210,7 @@ html {
 .selection {
   margin-top: 15px;
 }
-.heading-left,
-.heading-right,
-.arrow-image {
-  display: inline-block;
-  text-align: left;
-}
+
 .arrow-image img {
   width: 15px;
   height: 15px;
@@ -222,7 +220,16 @@ html {
   background-color: #ffffff;
   width: 200px;
   font-family: Cambria, Cochin, Georgia, Times, "Times New Roman", serif;
-  height: 22px;
+  height: 25px;
+}
+/* changing arrow symbol in select */
+.option-button,
+.searchbox select {
+  appearance: none;
+  background-image: url("resources/triangle.png");
+  background-position: right top;
+  background-size: contain;
+  background-repeat: no-repeat;
 }
 .final-button button {
   float: right;

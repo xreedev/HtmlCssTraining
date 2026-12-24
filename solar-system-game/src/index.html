@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Grand Tour</title>
+<style>
+:root{--ink:#f1ede4;--dim:#a9adb8;--hot:#ff9a4d;--ok:#9fd8a4;--panel:rgba(12,14,20,.72);--line:rgba(241,237,228,.16);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#05060a;color:var(--ink);font:15px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+body.title #hud,body.over #hud{opacity:0;visibility:hidden}
+#labels{position:absolute;inset:0;overflow:hidden}
+.lb{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;pointer-events:auto;white-space:nowrap;font-size:13px;padding:6px 6px 6px 0;margin:-16px 0 0 -4px;text-shadow:0 1px 4px #000,0 0 10px #000;color:var(--dim);will-change:transform}
+.lb i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.lb.found i{background:currentColor}.lb:hover{color:var(--ink)}.lb.tg{color:var(--hot);font-weight:600}.lb small{font-size:12px;font-weight:400;opacity:.85}
+#edge{position:absolute;left:0;top:0;width:0;height:0;color:var(--hot);display:none}
+#edge svg{position:absolute;left:-14px;top:-14px;width:28px;height:28px}
+#stick{position:absolute;inset:0;width:100%;height:100%}
+#tl{position:absolute;left:24px;top:20px;text-shadow:0 1px 6px #000}
+#tl b{font-size:22px;font-weight:600}#tl span{color:var(--dim);font-size:13px;display:block}
+#tr{position:absolute;right:20px;top:18px;display:flex;gap:8px;pointer-events:auto}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-size:14px;min-height:40px}.btn:hover{border-color:var(--ink)}
+kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:3px 6px;background:rgba(255,255,255,.07);white-space:nowrap}
+#bl{position:absolute;left:24px;bottom:calc(22px + var(--sb));text-shadow:0 1px 6px #000;width:220px}
+#spd{font-size:34px;font-weight:600;line-height:1.05}#spd small{font-size:14px;color:var(--dim);font-weight:400;margin-left:6px}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transform-origin:0 0}
+.row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-top:9px}
+#br{position:absolute;right:24px;bottom:calc(22px + var(--sb));text-align:right;text-shadow:0 1px 6px #000;max-width:300px}
+#br h2{font-size:24px;font-weight:600;line-height:1.15}#br p{color:var(--dim);font-size:13.5px}
+#msg{position:absolute;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);text-align:center;font-size:16px;text-shadow:0 1px 6px #000,0 0 14px #000;width:min(560px,max(300px,calc(100vw - 640px)))}
+#msg .bar{width:220px;margin:8px auto 0}#msg .bar i{background:var(--hot)}#msg.bad{color:#ffb199}
+#card{position:absolute;right:24px;top:78px;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;pointer-events:auto;transform:translateX(380px);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .45s}
+#card.on{transform:none;opacity:1;visibility:visible}
+#card h3{font-size:22px;line-height:1.2}#card .k{color:var(--ok);font-size:13.5px;margin-bottom:2px}#card p{margin-top:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin-top:12px;font-size:13.5px}dt{color:var(--dim)}dd{text-align:right}
+#card .x{position:absolute;right:8px;top:8px;width:36px;height:36px;font-size:20px;color:var(--dim)}
+.ov{position:fixed;inset:0;display:none;z-index:5}
+#title{display:none;background:linear-gradient(90deg,rgba(5,6,10,.82),rgba(5,6,10,.35) 55%,transparent 80%);padding:max(5vh,24px) max(5vw,24px);overflow:auto;touch-action:pan-y}
+body.title #title{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+#title h1{font-size:clamp(46px,8vw,92px);line-height:.98;font-weight:700;letter-spacing:-.025em}
+#title .sub{max-width:440px;margin:16px 0 26px;font-size:17px;color:#d9d6ce}
+.go{background:var(--hot);color:#1c0f05;font-weight:700;font-size:18px;border-radius:10px;padding:13px 30px;min-height:50px}.go:hover{background:#ffb070}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin-top:28px;font-size:14px;color:#cfccc4;align-items:center}
+.touch-only{display:none}body.touch .touch-only{display:block}body.touch .key-only{display:none!important}
+#map{background:rgba(6,7,12,.975);touch-action:pan-y}#map.on{display:flex}
+#mapc{flex:1;min-width:0;position:relative}#mapc canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#list{width:310px;border-left:1px solid var(--line);padding:20px 14px 20px;overflow:auto}
+#list h2{font-size:20px;padding:0 8px 8px}
+.it{display:flex;width:100%;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;text-align:left;min-height:36px}.it:hover{background:rgba(255,255,255,.08)}.it.tg{color:var(--hot)}
+.it i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;flex:none}.it.found i{background:var(--ok);border-color:var(--ok)}.it.moon{padding-left:28px}.it span{margin-left:auto;color:var(--dim);font-size:12.5px}
+#mapbar{position:absolute;left:20px;bottom:calc(20px + var(--sb));display:flex;gap:10px;align-items:center}
+#mapbar .go{font-size:15px;padding:9px 20px;min-height:44px}
+#pause.on,#end.on{display:flex;align-items:center;justify-content:center;background:rgba(5,6,10,.7)}
+.box{background:#11141c;border:1px solid var(--line);border-radius:14px;padding:28px 32px;width:min(460px,92vw);max-height:92vh;overflow:auto}.box h2{font-size:28px;margin-bottom:8px}.box .ctl{margin:18px 0 22px}
+.box .acts{display:flex;gap:10px;flex-wrap:wrap}
+#flash{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 30px rgba(255,80,20,.85)}
+#pads{display:none}body.touch #pads{display:block}
+#pads button{position:absolute;pointer-events:auto;width:66px;height:66px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600;touch-action:none}
+#pads button.on{background:var(--hot);color:#1c0f05}
+#pw{right:14px;bottom:calc(98px + var(--sb));width:78px!important;height:78px!important}#pb{right:102px;bottom:calc(104px + var(--sb))}#pu{right:178px;bottom:calc(104px + var(--sb))}#pd{right:254px;bottom:calc(104px + var(--sb))}
+@media(max-width:720px),(max-height:520px){
+ #tl{left:14px;top:12px}#tr{right:10px;top:10px}#tr .btn{padding:6px 10px}#bl{left:14px;width:130px;bottom:calc(14px + var(--sb))}#spd{font-size:24px}#br{right:14px;bottom:calc(14px + var(--sb));max-width:52vw}#br h2{font-size:18px}
+ #card{right:10px;left:10px;width:auto;top:64px;padding:14px 16px;font-size:14px}#card dl{display:none}#msg{font-size:14.5px;bottom:auto;top:84px;width:88vw}#msg.under{visibility:hidden}
+ #map.on{flex-direction:column}#list{width:auto;height:42%;border-left:0;border-top:1px solid var(--line)}#mapbar{left:12px;bottom:12px}
+}
+@media(max-height:520px){#map.on{flex-direction:row}#list{height:auto;width:270px;border-left:1px solid var(--line);border-top:0}#card{left:auto;width:320px}#msg{top:18%}}
+@media(prefers-reduced-motion:reduce){#card{transition:none}}
+</style></head><body class="title">
+<canvas id="c"></canvas><div id="hurt"></div>
+<div id="hud"><svg id="stick" aria-hidden="true"><circle id="sr" r="5" fill="none" stroke="#f1ede4" stroke-opacity=".55" stroke-width="1.5"/><line id="sl" stroke="#f1ede4" stroke-opacity=".35" stroke-width="1.5"/><circle id="sd" r="3.5" fill="#f1ede4" fill-opacity=".85"/></svg>
+<div id="labels"></div><div id="edge"><svg viewBox="-14 -14 28 28"><path d="M11 0L-6 -8L-2 0L-6 8Z" fill="currentColor"/></svg></div>
+<div id="tl"><b class="num" id="cnt"></b><span id="date" class="num"></span></div>
+<div id="tr"><button class="btn" id="bmap">Map <kbd class="key-only">M</kbd></button><button class="btn" id="bpause">Pause</button></div>
+<div id="bl"><div id="spd" class="num"></div><div class="row"><span>Throttle</span><span id="thn" class="num"></span></div><div class="bar"><i id="thb"></i></div><div class="row"><span>Shield</span><span id="shn" class="num"></span></div><div class="bar"><i id="shb"></i></div></div>
+<div id="br"><h2 id="tn"></h2><p id="td" class="num"></p></div>
+<div id="msg" role="status"><div id="mt"></div><div class="bar" id="mb"><i></i></div></div>
+<div id="card"><button class="x" aria-label="Close">×</button><div class="k"></div><h3></h3><p></p><dl></dl></div>
+<div id="pads"><button id="pw">Warp</button><button id="pb">Boost</button><button id="pu" aria-label="Throttle up">Faster</button><button id="pd" aria-label="Throttle down">Slower</button></div></div>
+<div id="flash"></div>
+<div class="ov" id="title"><h1>Grand Tour</h1><p class="sub">Fly your own ship around the solar system. Visit and survey all 21 places, from the Sun to Voyager 1. The planets start roughly where they are today.</p><button class="go" id="go">Launch</button><div class="ctl" id="ctl"></div></div>
+<div class="ov" id="map"><div id="mapc"><canvas></canvas><div id="mapbar"><button class="go" id="mwarp">Warp</button><button class="btn" id="mclose">Close map</button></div></div><div id="list"></div></div>
+<div class="ov" id="pause"><div class="box"><h2>Paused</h2><div class="ctl" id="ctl2"></div><div class="acts"><button class="go" id="res">Resume</button><button class="btn" id="mute">Sound: on</button><button class="btn" id="inv">Invert pitch: off</button><button class="btn" id="reset">Start over</button></div></div></div>
+<div class="ov" id="end"><div class="box"><h2>Grand Tour complete</h2><p id="et"></p><div class="acts" style="margin-top:22px"><button class="go" id="econt">Keep flying</button></div></div></div>
+<script type="module">/*BUNDLE*/</script></body></html>

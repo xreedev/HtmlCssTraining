@@ -1,0 +1,14 @@
+{
+  "name": "f16-strike",
+  "version": "1.0.0",
+  "description": "Viper Strike, a browser F-16 combat simulator",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "type": "module",
+  "private": true
+}

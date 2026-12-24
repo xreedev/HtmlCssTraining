@@ -54,7 +54,7 @@ export const BODIES = [
   { id:'uranus', name:'Uranus', kind:'Planet', R:65, a:9600, L0:313.23, rate:.01173, inc:.8, node:74, tilt:97.8, spin:.02, type:'URANUS', atm:['#a8ecf0',.035,.6], ring:'URANUS', exit:2.8, avoid:2.2,
     stats:{Diameter:'50,724 km','From the Sun':'2.87 billion km',Year:'84 Earth years',Tilt:'97.8°'},
     fact:'Uranus lies on its side, probably after a giant collision. Each pole gets about 42 years of sunlight and then 42 years of dark.' },
-  { id:'neptune', name:'Neptune', kind:'Planet', R:62, a:12000, L0:304.88, rate:.00598, inc:1.8, node:131.8, tilt:28.3, spin:.02, type:'NEPTUNE', atm:['#4f86ff',.035,.8], exit:2.6,
+  { id:'neptune', name:'Neptune', kind:'Planet', R:62, a:12000, L0:304.88, rate:.00598, inc:1.8, node:131.8, tilt:28.3, spin:.02, type:'NEPTUNE', atm:['#9cc8f2',.035,.6], exit:2.6,
     stats:{Diameter:'49,244 km','From the Sun':'4.5 billion km',Year:'165 Earth years',Wind:'up to 2,000 km/h'},
     fact:'Neptune was found with mathematics first. Astronomers predicted its position from odd wobbles in the orbit of Uranus and spotted it in 1846.' },
   { id:'triton', name:'Triton', kind:'Moon of Neptune', parent:'neptune', R:9, d:180, w:-.02, ph:2.8, type:'TRITON', exit:3,

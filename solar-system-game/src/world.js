@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { BODIES } from './data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shaders.js';
+import STARS from './stars.json';
 import earthMap from '../assets/earth.jpg'; import cloudMap from '../assets/clouds.jpg'; import lightMap from '../assets/lights.jpg';
 import specMap from '../assets/spec.jpg'; import moonMap from '../assets/moon.jpg';
 
 export const DAYS_PER_SEC = .06;
+const clampN=(x,a,b)=>Math.min(b,Math.max(a,x));
 const D2R = Math.PI/180, V3 = THREE.Vector3;
 const J2000 = Date.UTC(2000,0,1,12), DAY = 864e5;
 export const START_DAY = (Date.now()-J2000)/DAY;
@@ -44,7 +46,7 @@ export function buildWorld(scene, renderer){
       if(d.ring){defs.HAS_RING=1;defs['RING_'+d.ring]=1;} if(d.spots)defs.SPOTS=1; if(d.bright)defs.BRIGHT=1;
       const c=d.c||['#777777','#888888','#999999'];
       const u={uSun:{value:new V3(1,0,0)},uCam:{value:new V3()},uTime:{value:0},uCrater:{value:d.crater||0},uC0:{value:col(c[0])},uC1:{value:col(c[1])},uC2:{value:col(c[2])},
-        uAtm:{value:col(d.atm?d.atm[0]:'#000000')},uAtmK:{value:d.atm?d.atm[2]:0},uMap:{value:null},uClouds:{value:null},uLights:{value:null},uSpec:{value:null}};
+        uAtm:{value:col(d.atm?d.atm[0]:'#000000')},uAtmK:{value:d.atm?d.atm[2]:0},uMap:{value:null},uOcc:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uClouds:{value:null},uLights:{value:null},uSpec:{value:null}};
       if(d.type==='EARTH'){u.uMap.value=tex(earthMap);u.uClouds.value=tex(cloudMap);u.uLights.value=tex(lightMap);u.uSpec.value=tex(specMap);}
       if(d.type==='MOON')u.uMap.value=tex(moonMap);
       b.mesh=new THREE.Mesh(sphere,new THREE.ShaderMaterial({vertexShader:S.planetVert,fragmentShader:S.planetFrag,uniforms:u,defines:defs}));
@@ -95,10 +97,13 @@ export function buildWorld(scene, renderer){
         u.uSun.value.copy(b.pos).negate().normalize().applyQuaternion(q); if(b.type==='SUN')u.uSun.value.set(0,1,0);
         u.uCam.value.subVectors(cam,b.pos).applyQuaternion(q).divideScalar(b.R);
         if(u.uTime) u.uTime.value=t;
+        if(u.uOcc) b.occ.forEach((o,i)=>{v.subVectors(o.pos,b.pos).applyQuaternion(q).divideScalar(b.R);u.uOcc.value[i].set(v.x,v.y,v.z,o.R/b.R);});
       }
       if(b.tail){ b.tail.quaternion.setFromUnitVectors(v.set(0,1,0),b.pos.clone().normalize()); }
     }
   }
+  // which bodies can cast a shadow on which
+  for(const b of list) b.occ=b.type==='SUN'?[]:b.parentB?[b.parentB]:list.filter(o=>o.parentB===b).slice(0,4);
   return {list,byId,place,updateShaders};
 }
 
@@ -111,7 +116,7 @@ function glowSprite(tex,scale,color=0xffffff,op=1){
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(scale);return s;
 }
 function addSunGlow(b){
-  b.group.add(glowSprite(radial([[0,'rgba(255,214,150,1)'],[.33,'rgba(255,190,110,.75)'],[.42,'rgba(255,150,60,.28)'],[.65,'rgba(255,120,40,.07)'],[1,'rgba(255,100,30,0)']],512),b.R*5.6));
+  b.group.add(glowSprite(radial([[0,'rgba(255,214,150,1)'],[.33,'rgba(255,200,130,.5)'],[.42,'rgba(255,170,90,.12)'],[.65,'rgba(255,150,80,.03)'],[1,'rgba(255,100,30,0)']],512),b.R*5.6));
   b.group.add(glowSprite(radial([[0,'rgba(255,220,170,.5)'],[.15,'rgba(255,190,120,.16)'],[.45,'rgba(255,160,90,.035)'],[1,'rgba(255,140,80,0)']],512),b.R*16));
 }
 function addComet(b){
@@ -122,7 +127,7 @@ function addComet(b){
       vertexShader:'varying float t;varying vec3 n,v,o;uniform float L;void main(){o=position;t=position.y/L;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}',
       fragmentShader:'varying float t;varying vec3 n,v,o;uniform vec3 c;uniform float k;'+S.NOISE+'void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);float a=atan(o.z,o.x);float s=.55+.6*vn(vec3(cos(a)*5.,sin(a)*5.,t*2.));gl_FragColor=vec4(c*f*k*s*pow(1.-t,1.7)*smoothstep(0.,.02,t),1.);}'}));
     m.rotation.x=rx; b.tail.add(m); };
-  mk(620,34,'#6fb4ff',.42,0); mk(420,60,'#ffe9c4',.26,.14);
+  mk(620,34,'#6fb4ff',.16,0); mk(420,60,'#ffe9c4',.10,.14);
 }
 function makeProbe(){
   const g=new THREE.Group(), mat=(c,e=.25)=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.2,emissive:c,emissiveIntensity:e,side:THREE.DoubleSide,flatShading:false});
@@ -140,22 +145,29 @@ function makeProbe(){
   g.rotation.set(.5,.4,-.6); g.scale.setScalar(1.1); return g;
 }
 
+// real sky directions (right ascension, declination in degrees) in the game's ecliptic frame
+const eq=(ra,de,out=new V3())=>{const a=ra*D2R,d=de*D2R,e=23.4393*D2R,x=Math.cos(d)*Math.cos(a),y=Math.cos(d)*Math.sin(a),z=Math.sin(d);return out.set(x,-y*Math.sin(e)+z*Math.cos(e),-(y*Math.cos(e)+z*Math.sin(e)));};
+const GAL={n:eq(192.859,27.128),c:eq(266.405,-28.936)};
+const glv=v=>`vec3(${v.toArray().map(x=>x.toFixed(5)).join(',')})`;
 export function buildSky(scene,renderer){
   const rt=new THREE.WebGLCubeRenderTarget(1024,{type:THREE.HalfFloatType}), s=new THREE.Scene(), cc=new THREE.CubeCamera(.1,10,rt);
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(5,48,24),new THREE.ShaderMaterial({vertexShader:S.ringVert,fragmentShader:S.skyFrag,side:THREE.BackSide})));
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(5,48,24),new THREE.ShaderMaterial({vertexShader:S.ringVert,fragmentShader:S.skyFrag,defines:{GAL_N:glv(GAL.n),GAL_C:glv(GAL.c)},side:THREE.BackSide})));
   cc.update(renderer,s); scene.background=rt.texture;
-  // stars, denser along the Milky Way
-  const N=9000,p=new Float32Array(N*3),c=new Float32Array(N*3),z=new Float32Array(N),n=new V3(.45,.55,-.7).normalize(),v=new V3();
-  for(let i=0;i<N;i++){ do{v.randomDirection();}while(Math.random()>.35+.65*Math.exp(-((v.dot(n)/.25)**2)));
-    p.set([v.x,v.y,v.z],i*3); const m=Math.pow(Math.random(),9); z[i]=1.1+m*3.4; const b=.3+.5*Math.random()+m*.5,t=Math.random();
-    const k=t<.2?[.72,.82,1]:t<.75?[1,.98,.94]:t<.92?[1,.86,.66]:[1,.7,.5]; c.set(k.map(x=>x*b),i*3); }
+  // naked-eye stars from a real catalogue, then faint filler along the Milky Way
+  const R=STARS.length/4,F=9000,N=R+F,p=new Float32Array(N*3),c=new Float32Array(N*3),z=new Float32Array(N),v=new V3();
+  const tint=bv=>{const t=clampN((bv+.3)/2,0,1);return t<.3?[.68+t*.95,.79+t*.6,1]:[1,.985-(t-.3)*.55,.95-(t-.3)*.95];};
+  for(let i=0;i<N;i++){ let m,bv;
+    if(i<R){eq(STARS[i*4],STARS[i*4+1],v);m=STARS[i*4+2];bv=STARS[i*4+3];}
+    else{do{v.randomDirection();}while(Math.random()>.2+.8*Math.exp(-((v.dot(GAL.n)/.2)**2)));m=6.2+Math.random()*1.6;bv=Math.random()*1.4;}
+    p.set([v.x,v.y,v.z],i*3); const fl=Math.pow(10,-.4*(m-2)*.62); z[i]=clampN(1.15+1.5*Math.pow(fl,.45),1.2,5.5);
+    const k=clampN(.62*fl,.018,5); c.set(tint(bv).map(x=>x*k),i*3); }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('sz',new THREE.BufferAttribute(z,1));
-  const pr={value:1};
-  const stars=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{pr},depthWrite:false,depthTest:false,transparent:false,blending:THREE.AdditiveBlending,
+  const pr={value:1},ex={value:1};
+  const stars=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{pr,ex},depthWrite:false,depthTest:false,transparent:false,blending:THREE.AdditiveBlending,
     vertexShader:'attribute vec3 color;attribute float sz;varying vec3 c;uniform float pr;void main(){c=color;gl_PointSize=sz*pr*1.25;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position=q;}',
-    fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*smoothstep(1.,.1,d),1.);}'}));
+    fragmentShader:'varying vec3 c;uniform float ex;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*ex*exp(-d*d*3.2)*smoothstep(1.,.7,d)*1.6,1.);}'}));
   stars.frustumCulled=false;stars.renderOrder=-10;scene.add(stars);
-  return {pr};
+  return {pr,ex,cube:rt.texture};
 }
 
 function rockGeo(seed,detail){

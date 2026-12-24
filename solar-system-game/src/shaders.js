@@ -39,7 +39,7 @@ export const planetFrag = /* glsl */`
 precision highp float;
 varying vec3 vP;varying vec2 vUv2;
 uniform vec3 uSun,uCam;uniform float uTime,uCrater;uniform vec3 uC0,uC1,uC2,uAtm;uniform float uAtmK;
-uniform sampler2D uMap,uClouds,uLights,uSpec;
+uniform vec4 uOcc[4];uniform sampler2D uMap,uClouds,uLights,uSpec;
 ${NOISE}
 #ifdef HAS_RING
 ${RINGFN}
@@ -51,7 +51,7 @@ float craters(vec3 p,float f,float fw,float dens){
  for(int i=0;i<8;i++){vec3 c=b+vec3(i&1,(i>>1)&1,(i>>2)&1);vec3 r=h33(c+f);
   if(r.x*1.0>dens)continue;
   vec3 o=c+.5+(r-.5)*.5;float R=.14+.28*r.y*r.z;float t=length(p-o)/R;
-  h+=R*(t<1.?(t*t-1.)*.55:0.)+R*.22*exp(-pow((t-1.05)*5.,2.));}
+  float ag=.35+.65*r.x/dens;h+=ag*(R*(t<1.?(t*t-1.)*.42:0.)+R*.13*exp(-pow((t-1.04)*3.6,2.)));}
  return h/f*k;}
 void main(){
  vec3 P=normalize(vP),N=P;float fw=length(fwidth(vP));
@@ -64,7 +64,8 @@ void main(){
  float e=.72+.55*g+.42*g2;e*=mix(.42,1.08,pow(mu,.55));e*=1.-.72*sp;
  col=mix(vec3(.75,.12,.005),vec3(1.9,.72,.12),smoothstep(.1,.75,e));
  col=mix(col,vec3(3.2,2.3,1.1),smoothstep(.65,1.35,e));
- col=1.-exp(-col*1.15);gl_FragColor=vec4(pow(col,vec3(1./2.2)),1.);return;
+ float far=smoothstep(2.6,9.,length(uCam));
+ col=mix(col*.5,vec3(1.,.93,.82)*(.55+.45*mu)*14.,far);gl_FragColor=vec4(col,1.);return;
 #elif T_ROCK
  float n=fbm(P*2.3,9,fw*2.3);float m=fbm(P*7.+4.,7,fw*7.);
  h=craters(P,2.2,fw,.55*uCrater)+craters(P+3.,5.,fw,.6*uCrater)+craters(P+5.,12.,fw,.7*uCrater)+craters(P+1.,31.,fw,.75*uCrater)+craters(P+2.,90.,fw,.8*uCrater);
@@ -76,27 +77,28 @@ void main(){
 #endif
 #elif T_MOON
  vec3 tx=lin(texture2D(uMap,vUv2).rgb);float m=fbm(P*22.,7,fw*22.);
- h=dot(tx,vec3(.33))*.012+craters(P,20.,fw,.6)+craters(P+5.,55.,fw,.7)+craters(P+2.,150.,fw,.8)+m*.0012;
- col=tx*1.25*(1.+m*.35);bump=1.;
+ h=dot(tx,vec3(.33))*.007+craters(P,20.,fw,.4)*.6+craters(P+5.,55.,fw,.55)*.7+craters(P+2.,150.,fw,.7)*.8+m*.0012;
+ col=tx*.95*(1.+m*.35);bump=1.;
 #elif T_EARTH
  vec3 tx=lin(texture2D(uMap,vUv2).rgb);float sea=texture2D(uSpec,vUv2).r;
  float n=fbm(P*36.,7,fw*36.);
- col=tx*1.5*(1.+n*.55*(1.-sea));col=mix(col,col*vec3(.75,.95,1.15),sea);
+ col=tx*1.9*(1.+n*.55*(1.-sea));col=mix(col,col*vec3(.75,.95,1.15),sea);
  h=(1.-sea)*(dot(tx,vec3(.33))*.01+n*.003);bump=1.;
  vec3 wq=vec3(fbm(P*9.+uTime*.004,4,fw*9.),fbm(P*9.+7.,4,fw*9.),0.);
  vec2 cu=vUv2+wq.xy*.004+vec2(uTime*.0004,0.);
  float cl=texture2D(uClouds,cu).r;float cn=fbm(P*28.+wq*1.5,7,fw*28.);
- cl=smoothstep(.12,.95,cl*(1.15+cn*.9)+cn*.15);
- spec=sea*(1.-cl);col=mix(col,vec3(.92),cl);h*=1.-cl;h+=cl*.0025;
+ cl=smoothstep(.1,.95,cl*(1.25+cn*1.)+cn*.17);
+ vec3 T=normalize(vec3(-P.z,0.,P.x)+1e-5),Bt=cross(P,T);float cs=texture2D(uClouds,cu+vec2(-dot(uSun,T)*.0035,dot(uSun,Bt)*.006)).r;
+ float wv=fbm(P*160.+uTime*.05,4,fw*160.);spec=sea*(1.-cl)*(1.+wv*.9);col*=1.-.45*smoothstep(.2,.8,cs)*(1.-cl);col=mix(col,vec3(.9),cl);h*=1.-cl;h+=cl*.0025;
  night=texture2D(uLights,vUv2).r*(1.-cl*.8);glow=vec3(1.,.62,.26)*pow(night,1.6)*1.6;
 #elif T_MARS
  float n=fbm(P*1.9+vec3(2.,0.,5.),9,fw*1.9);float m=fbm(P*8.,8,fw*8.);
  float dk=smoothstep(.02,.32,fbm(P*1.5+vec3(7.,3.,1.),7,fw*1.5)+m*.12)*smoothstep(.9,.3,abs(P.y));
- col=mix(lin(vec3(.70,.38,.22)),lin(vec3(.86,.58,.38)),smoothstep(-.3,.35,n+m*.3));
- col=mix(col,lin(vec3(.33,.20,.16)),dk*.8);
+ col=mix(lin(vec3(.64,.42,.29)),lin(vec3(.82,.63,.47)),smoothstep(-.3,.35,n+m*.3));
+ col=mix(col,lin(vec3(.36,.27,.23)),dk*.75);
  float lon=atan(P.z,P.x);float vy=P.y+.12+.025*sin(lon*5.)+m*.03;
  float can=smoothstep(.028,.004,abs(vy))*smoothstep(.75,.45,abs(lon-.6));
- col*=1.-.55*can;h=n*.02+m*.007+craters(P,7.,fw,.35)+craters(P+4.,22.,fw,.45)+craters(P+8.,70.,fw,.5)+fbm(P*50.,5,fw*50.)*.0015-can*.012;
+ col*=1.-.55*can;h=n*.02+m*.007+craters(P,7.,fw,.18)*.6+craters(P+4.,22.,fw,.35)*.8+craters(P+8.,70.,fw,.5)+fbm(P*50.,5,fw*50.)*.0015-can*.012;
  float cap=smoothstep(.0,.03,P.y-.94+m*.05)+smoothstep(.0,.03,-P.y-.965+m*.05);
  col=mix(col,vec3(.88,.9,.93),clamp(cap,0.,1.));bump=1.;
 #elif T_IO
@@ -140,7 +142,7 @@ void main(){
 #elif T_VENUS
  vec3 q=P*vec3(1.6,3.4,1.6);q.xz+=P.y*P.y*2.2;float w=fbm(q+uTime*.004,6,fw*3.);
  float n=fbm(q*1.7+vec3(w*2.2,w*1.2,-w*2.),8,fw*6.);
- col=mix(lin(vec3(.76,.56,.30)),lin(vec3(.97,.88,.68)),smoothstep(-.35,.35,n+w*.3));wrap=.12;
+ col=mix(lin(vec3(.84,.72,.50)),lin(vec3(.95,.89,.75)),smoothstep(-.35,.35,n+w*.3));wrap=.12;
 #elif T_TITAN
  float n=fbm(P*vec3(2.,5.,2.),6,fw*5.);
  col=mix(lin(vec3(.80,.50,.17)),lin(vec3(.93,.68,.30)),.5+n*.8);col*=1.-.3*smoothstep(.5,1.,P.y);wrap=.15;
@@ -176,16 +178,19 @@ void main(){
 #elif T_NEPTUNE
  float la=asin(clamp(P.y,-1.,1.)),lo=atan(P.z,P.x);float w=fbm(P*vec3(4.,18.,4.),6,fw*18.);
  float s=vn(vec3(1.,(P.y+w*.03)*9.,1.));
- col=mix(lin(vec3(.17,.31,.72)),lin(vec3(.36,.56,.93)),s*.7+.15+w*.3);
- vec2 g=vec2((lo-.8)/.26,(la+.36)/.11);float gr=length(g)+w*.2;col=mix(col,lin(vec3(.09,.17,.45)),smoothstep(1.1,.6,gr)*.8);
- float ci=smoothstep(.22,.6,fbm(P*vec3(3.,34.,3.)+9.,6,fw*34.)+.15*smoothstep(.35,.1,abs(abs(la)-.5)));
- col=mix(col,vec3(.9,.95,1.),ci*.75);col=mix(col,vec3(.9,.95,1.),.6*smoothstep(.13,.0,abs(gr-1.25))*step(g.y,0.));wrap=.08;
+ col=mix(lin(vec3(.42,.62,.80)),lin(vec3(.58,.77,.90)),s*.7+.15+w*.3);
+ vec2 g=vec2((lo-.8)/.26,(la+.36)/.11);float gr=length(g)+w*.2;col=mix(col,lin(vec3(.30,.48,.68)),smoothstep(1.1,.6,gr)*.8);
+ float ci=smoothstep(.34,.72,fbm(P*vec3(3.,34.,3.)+9.,6,fw*34.)+.15*smoothstep(.35,.1,abs(abs(la)-.5)));
+ col=mix(col,vec3(.9,.95,1.),ci*.55);col=mix(col,vec3(.9,.95,1.),.6*smoothstep(.13,.0,abs(gr-1.25))*step(g.y,0.));wrap=.08;
 #endif
  if(bump>0.){vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);
   vec3 gd=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);float ad=max(abs(det),1e-14);vec3 gs=gd/ad;float gl=length(gs);gs*=min(1.,1.3/max(gl,1e-5));
   N=normalize(N-gs*1.25);}
  float gd0=dot(P,uSun);float nl=dot(N,uSun);
  float li=clamp((nl+wrap)/(1.+wrap),0.,1.)*smoothstep(-.06-wrap,.1,gd0);
+// eclipses: other bodies block the Sun, with a soft penumbra
+ for(int i=0;i<4;i++){vec4 o=uOcc[i];if(o.w<=0.)continue;vec3 d=o.xyz-P;float t=dot(d,uSun);if(t<=0.)continue;
+  float q=length(d-uSun*t);float pen=o.w*.12+t*.02;li*=1.-.88*(1.-smoothstep(o.w-pen,o.w+pen,q));}
 #ifdef HAS_RING
  {float t=-P.y/uSun.y;if(t>0.){float r=length((P+uSun*t).xz);li*=1.-.85*ringA(r);}}
 #endif
@@ -195,10 +200,10 @@ void main(){
  float dk=smoothstep(.08,-.12,gd0);c+=glow*max(dk,.25*float(T_IO));
  float mu=max(dot(P,V),0.);
  if(uAtmK>0.){float rim=pow(1.-mu,3.2);float d=smoothstep(-.22,.35,gd0);
+  c+=lin(uAtm)*.045*uAtmK*clamp(gd0,0.,1.);
   c=mix(c,lin(uAtm)*1.25*d,clamp(rim*.85*uAtmK,0.,.92));
   c+=vec3(1.,.42,.16)*.2*uAtmK*rim*smoothstep(-.2,0.,gd0)*smoothstep(.25,0.,gd0);}
- c=1.-exp(-c*1.35);
- gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}
+ gl_FragColor=vec4(c*1.25,1.);}
 }`;
 
 // Halo outside the disc: brightness from how close the view ray passes to the planet
@@ -207,7 +212,7 @@ precision highp float;varying vec3 vP;uniform vec3 uSun,uCam,uAtm;uniform float 
 void main(){vec3 d=normalize(vP-uCam);float t=dot(-uCam,d);vec3 c=uCam+d*max(t,0.);float b=length(c);
  float x=clamp((b-1.)/uH,0.,1.);float a=exp(-x*4.5)*(1.-x);float s=dot(normalize(c),uSun);
  a*=smoothstep(-.3,.4,s);vec3 k=mix(vec3(1.,.5,.25),uAtm,smoothstep(-.25,.15,s));
- gl_FragColor=vec4(k*a*uAtmK*.95,1.);}`;
+ gl_FragColor=vec4(pow(k*min(a,1.),vec3(1.8))*uAtmK*1.1,1.);}`;
 
 export const ringVert = /* glsl */`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 export const ringFrag = /* glsl */`
@@ -223,15 +228,28 @@ void main(){float r=length(vP.xz);float a=ringA(r);
 #else
  vec3 c=vec3(.55,.58,.6);
 #endif
- gl_FragColor=vec4(c*lit*(sh*.98+.02),clamp(a,0.,1.));}`;
+ gl_FragColor=vec4(pow(c,vec3(2.2))*1.25*lit*(sh*.985+.015),clamp(a,0.,1.));}`;
 
 export const skyFrag = /* glsl */`
 precision highp float;varying vec3 vP;${NOISE}
-void main(){vec3 d=normalize(vP);vec3 n=normalize(vec3(.45,.55,-.70));float b=dot(d,n);
- vec3 core=normalize(cross(n,vec3(.2,1.,.3)));float cd=dot(d,core)*.5+.5;
+void main(){vec3 d=normalize(vP);vec3 n=GAL_N;float b=dot(d,n);
+ vec3 core=GAL_C;float cd=dot(d,core)*.5+.5;
  float w=fbm(d*3.,6,.002);float band=exp(-pow((b+w*.10)/mix(.13,.26,cd),2.));
  float dust=smoothstep(-.05,.42,fbm(d*5.+w,7,.002)+.32*exp(-pow((b+w*.08)/.05,2.)));
  float cl=.55+.9*fbm(d*8.+3.,7,.002);
  vec3 c=mix(vec3(.10,.12,.17),vec3(.30,.235,.18),cd*cd)*band*cl*(1.-.82*dust)*(.35+.9*cd);
  c+=vec3(.016,.018,.028);
  gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);}`;
+
+export const finalFrag = /* glsl */`
+precision highp float;varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uT,uAsp;uniform vec3 uGlare;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 p=(vUv-.5)*vec2(uAsp,1.);
+ // lens glare when the Sun is in view
+ vec2 s=uGlare.xy*vec2(uAsp,1.)*.5;vec2 d=p-s;float r=length(d);float g=uGlare.z;
+ if(g>0.){c+=vec3(1.,.86,.66)*g*(.035/(r+.09)+.0035/(r*r+.012));float a=atan(d.y,d.x);c+=vec3(1.,.9,.75)*g*.10*pow(abs(cos(a*3.+.4)),70.)/(1.+r*7.);
+  vec2 q=p+s*.55;c+=vec3(.25,.5,.35)*g*.022*smoothstep(.085,.07,length(q));q=p+s*1.05;c+=vec3(.3,.3,.7)*g*.018*smoothstep(.15,.12,length(q));}
+ c*=1.-.32*dot(p,p)/(uAsp*uAsp*.25+.25);
+ c=aces(c*.62);c=pow(c,vec3(1./2.2));
+ c+=(fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.014;
+ gl_FragColor=vec4(c,1.);}`;

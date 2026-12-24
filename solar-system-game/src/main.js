@@ -2,19 +2,26 @@ import * as THREE from 'three';
 import { buildWorld, buildSky, RockField, beltDust, softDot, dateAt } from './world.js';
 import { makeShip } from './ship.js';
 import * as A from './audio.js';
+import { finalFrag } from './shaders.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 const V3=THREE.Vector3, $=s=>document.querySelector(s), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), damp=(k,dt)=>1-Math.exp(-k*dt), sstep=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const KM=200, SAVE='grand-tour-v1';
 let touch=matchMedia('(pointer:coarse)').matches; if(touch)document.body.classList.add('touch');
 
 // ---------- scene ----------
 const canvas=$('#c'); let renderer;
-try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); }
+try{ renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'}); }
 catch(e){ $('.sub').textContent='This game needs WebGL, which is turned off or unavailable in this browser. Turn on hardware acceleration or try another browser.'; $('#go').remove(); throw e; }
 renderer.autoClear=false; renderer.toneMapping=THREE.NoToneMapping;
 const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(60,1,1.2,42000), shipScene=new THREE.Scene(), shipCam=new THREE.PerspectiveCamera(60,1,.05,60);
 const sky=buildSky(scene,renderer), world=buildWorld(scene,renderer), {list,byId}=world;
-const sunL=new THREE.DirectionalLight(0xfff3e2,3.1), amb=new THREE.HemisphereLight(0x8fa3c8,0x2a2420,.45); shipScene.add(sunL,sunL.target,amb);
-const rockL=new THREE.PointLight(0xfff3e2,3,0,0); scene.add(rockL,new THREE.AmbientLight(0x8fa3c8,.25));
+const sunL=new THREE.DirectionalLight(0xfffaf2,4.2), amb=new THREE.HemisphereLight(0xffffff,0x05060a,.0), fill=new THREE.AmbientLight(0x8fa3c8,.10); shipScene.add(sunL,sunL.target,amb,fill);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-1.1,right:1.1,top:1.1,bottom:-1.1,near:5,far:15});sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.006;
+{const pm=new THREE.PMREMGenerator(renderer);shipScene.environment=pm.fromCubemap(sky.cube).texture;shipScene.environmentIntensity=2.5;}
+const rockL=new THREE.PointLight(0xfffaf2,4,0,0); scene.add(rockL,new THREE.AmbientLight(0x8fa3c8,.05));
 const ship=makeShip(); shipScene.add(ship);
 beltDust(scene);
 const beltMask=p=>{const r=Math.hypot(p.x,p.z);return sstep(3080,3350,r)*(1-sstep(3850,4120,r))*(1-sstep(90,190,Math.abs(p.y)));};
@@ -26,9 +33,16 @@ const SN=260,SB=90,sb=[...Array(SN)].map(()=>new V3(Math.random()*SB,Math.random
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3).setUsage(THREE.DynamicDrawUsage));sg.setAttribute('color',new THREE.BufferAttribute(sc,3).setUsage(THREE.DynamicDrawUsage));
 const streaks=new THREE.LineSegments(sg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));streaks.frustumCulled=false;shipScene.add(streaks);
 
-let mapOn=false; let dpr=Math.min(devicePixelRatio||1,touch?1.5:2), W=1,H=1;
-function resize(){W=innerWidth;H=innerHeight;renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);cam.aspect=shipCam.aspect=W/H;sky.pr.value=dpr;if(mapOn)drawMap();}
-addEventListener('resize',()=>resize());
+let mapOn=false; // ---------- post: HDR, bloom, film tone curve ----------
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:touch?2:4}));
+const pWorld=new RenderPass(scene,cam),pShip=new RenderPass(shipScene,shipCam);pShip.clear=false;pShip.clearDepth=true;
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.42,.7,1.35);
+const film=new ShaderPass(new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:null},uT:{value:0},uAsp:{value:1},uGlare:{value:new V3()}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:finalFrag}));
+[pWorld,pShip,bloom,film].forEach(p=>composer.addPass(p));
+let glare=0,expo=1,cockpit=false;
+let dpr=Math.min(devicePixelRatio||1,touch?1.5:2), W=1,H=1;
+function resize(){W=innerWidth;H=innerHeight;renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);composer.setPixelRatio(dpr);composer.setSize(W,H);film.uniforms.uAsp.value=W/H;cam.aspect=shipCam.aspect=W/H;sky.pr.value=dpr;if(mapOn)drawMap();}
+addEventListener('resize',()=>{resize();view(.001);});
 
 // ---------- state ----------
 const S={mode:'title',t:0,play:0,pos:new V3(),q:new THREE.Quaternion(),vel:new V3(),speed:0,thr:0,shield:100,hitT:-9,warp:null,warpS:0,target:byId.earth,inv:false,done:false,face:null,note:'',noteT:-9,noteBad:false};
@@ -47,7 +61,7 @@ function spawn(b=byId.earth){
   const s=b.pos.clone().negate().normalize(), side=new V3().crossVectors(UP,s).normalize();
   S.pos.copy(b.pos).addScaledVector(s.multiplyScalar(.75).add(side.multiplyScalar(.95)).add(new V3(0,.22,0)).normalize(),b.R*3.6);
   // look slightly past the planet so it sits off-centre
-  lookQ(S.pos,b.pos,UP,S.q); S.q.multiply(tq.setFromAxisAngle(UP,.27)); camQ.copy(S.q); S.speed=0;S.thr=0;S.warp=null;S.warpS=0;S.shield=100;
+  lookQ(S.pos,b.pos,UP,S.q); S.q.multiply(tq.setFromAxisAngle(UP,.27)); camQ.copy(S.q); S.vel.set(0,0,0);S.speed=0;S.thr=0;S.warp=null;S.warpS=0;S.shield=100;
 }
 world.place(0);world.place(0);spawn();resize();
 S.target=byId.earth.found?nextTarget()||byId.earth:byId.earth;
@@ -62,7 +76,7 @@ function toggleWarp(){
   S.warp={t:0};S.face=null;A.sfx.warp();
 }
 function parkMouse(){if(!touch){input.mouse=false;input.park=true;input.px=null;}}
-function endWarp(){parkMouse();S.warp=null;S.thr=0;S.speed=Math.min(S.speed,60);A.sfx.drop();}
+function endWarp(){parkMouse();S.warp=null;S.thr=0;S.speed=Math.min(S.speed,60);S.vel.clampLength(0,S.speed);S.warpS=Math.min(S.warpS,.04);A.sfx.drop();}
 
 // ---------- flight ----------
 const aim=new V3();
@@ -93,7 +107,7 @@ function sim(dt){
   const dz=v=>{const a=Math.abs(v);return a<.07?0:Math.sign(v)*Math.pow((a-.07)/.93,1.5);};
   let ix=kx||(input.mouse?dz(input.mx):0), iy=ky||(input.mouse?-dz(input.my):0); if(S.inv)iy=-iy;
   const roll=(on('KeyQ','KeyA')?1:0)-(on('KeyE','KeyD')?1:0);
-  smX+=(ix-smX)*damp(7,dt); smY+=(iy-smY)*damp(7,dt);
+  smX+=(ix-smX)*damp(4.2,dt); smY+=(iy-smY)*damp(4.2,dt);
   const boost=(on('ShiftLeft','ShiftRight')||input.boost); if(boost&&S.thr<1&&!S.warp)S.thr=Math.min(1,S.thr+dt*2);
   const [nb,nd]=nearest();
   fwd.set(0,0,-1).applyQuaternion(S.q);
@@ -105,7 +119,7 @@ function sim(dt){
     for(const o of list)v=Math.min(v,70+Math.max(0,surf(o))*(o===b?2.2:3));
     S.speed+=(v-S.speed)*damp(v<S.speed?9:5,dt); S.speed=Math.min(S.speed,goal/dt*.5);
     S.warpS+=(sstep(200,1500,S.speed)-S.warpS)*damp(4,dt);
-    if(goal<Math.max(2,b.R*.12)){endWarp();S.speed=0;S.face=b;}
+    if(goal<Math.max(2,b.R*.12)){endWarp();S.speed=0;S.vel.set(0,0,0);S.face=b;}
     else if(S.warp.t>60){endWarp();note('Warp cancelled');}
   }else{
     S.warpS*=1-damp(5,dt);
@@ -122,11 +136,14 @@ function sim(dt){
     const env=clamp(10+Math.max(0,nd)*.75,10,240)*(boost?3:1); const v=S.thr*env;
     S.speed+=(v-S.speed)*damp(v<S.speed?2.6:1.6,dt);
   }
-  fwd.set(0,0,-1).applyQuaternion(S.q); S.vel.copy(fwd).multiplyScalar(S.speed); S.pos.addScaledVector(S.vel,dt);
+  fwd.set(0,0,-1).applyQuaternion(S.q); tmp.copy(fwd).multiplyScalar(S.speed);
+  // thrusters pull the flight path round to the nose, so the ship drifts through turns
+  if(S.warp||S.warpS>.05)S.vel.copy(tmp);else S.vel.lerp(tmp,damp(boost?2.2:1.5,dt));
+  S.pos.addScaledVector(S.vel,dt);
   // collisions
-  for(const b of list){const d=S.pos.distanceTo(b.pos),m=b.R*1.012+1.2;if(d<m){tmp.subVectors(S.pos,b.pos).normalize();S.pos.copy(b.pos).addScaledVector(tmp,m);const into=-fwd.dot(tmp)*S.speed;
-    if(into>3){if(S.t-S.hitT>.5){damage(4+into*.8);shake=1;A.sfx.hit();if(S.shield>0)note('Too low. Pull up!',true,2);}S.speed*=.5;S.pos.addScaledVector(tmp,1);}}}
-  if(belt.active&&!S.warp)for(const m of belt.items)if(m.r>0){const d=S.pos.distanceTo(m.p);if(d<m.r*.92+.6){tmp.subVectors(S.pos,m.p).normalize();S.pos.copy(m.p).addScaledVector(tmp,m.r+1.4);if(S.t-S.hitT>.4){damage(6+S.speed*.12);shake=1;A.sfx.hit();if(S.shield>0)note('Asteroid strike',true,2);}S.speed*=.25;S.thr*=.4;}}
+  for(const b of list){const d=S.pos.distanceTo(b.pos),m=b.R*1.012+1.2;if(d<m){tmp.subVectors(S.pos,b.pos).normalize();S.pos.copy(b.pos).addScaledVector(tmp,m);const into=-S.vel.dot(tmp);
+    if(into>3){if(S.t-S.hitT>.5){damage(4+into*.8);shake=1;A.sfx.hit();if(S.shield>0)note('Too low. Pull up!',true,2);}S.speed*=.5;S.vel.addScaledVector(tmp,into*1.3);S.pos.addScaledVector(tmp,1);}}}
+  if(belt.active&&!S.warp)for(const m of belt.items)if(m.r>0){const d=S.pos.distanceTo(m.p);if(d<m.r*.92+.6){tmp.subVectors(S.pos,m.p).normalize();S.pos.copy(m.p).addScaledVector(tmp,m.r+1.4);if(S.t-S.hitT>.4){damage(6+S.speed*.12);shake=1;A.sfx.hit();if(S.shield>0)note('Asteroid strike',true,2);}S.speed*=.25;S.thr*=.4;S.vel.multiplyScalar(-.25);}}
   const sd=surf(byId.sun); S.heat=sd<360&&!S.warp?1-sd/360:0; if(S.heat>0){damage(S.heat*30*dt);if(S.mode==='play'){note('Too close to the Sun. Turn away!',true,.6);if(S.t%1.2<dt)A.sfx.warn();}}
   if(S.t-S.hitT>4)S.shield=Math.min(100,S.shield+9*dt);
   // survey
@@ -153,6 +170,7 @@ function view(dt){
   fov+=((narrow?72:58)+S.warpS*26+clamp(S.speed/700,0,1)*9*(1-S.warpS)-fov)*damp(4,dt); cam.fov=shipCam.fov=fov;
   shake*=1-damp(4,dt); const sh=shake*.05+S.warpS*.006;
   off.set((Math.random()-.5)*sh,.78+(Math.random()-.5)*sh,(narrow?3.3:2.95)-S.warpS*.35);
+  ship.visible=!cockpit||title;if(cockpit&&!title){camQ.slerp(S.q,damp(14,dt));off.set((Math.random()-.5)*sh*.4,(Math.random()-.5)*sh*.4,0);}
   if(title){tq.setFromAxisAngle(UP,-.62+Math.sin(S.t*.1)*.12);off.set(narrow?0:-.35,.5,2.2);cam.quaternion.copy(S.q);off.applyQuaternion(tq);cam.quaternion.multiply(tq).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),-.08));cam.position.copy(off.applyQuaternion(S.q)).add(S.pos);}
   else{cam.quaternion.copy(camQ);cam.position.copy(off.applyQuaternion(camQ)).add(S.pos);}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -164,7 +182,7 @@ function view(dt){
   ship.userData.update(S.t,title?.25:clamp(.12+S.thr*.6+(S.speed>240?.3:0),0,1),S.warpS);
   sunL.position.copy(S.pos).negate().normalize().multiplyScalar(10); let shd=1;
   for(const o of list){if(o.id==='sun')continue;tmp.subVectors(o.pos,S.pos);const l=S.pos.length(),t=-tmp.dot(S.pos)/l;if(t>0&&t<l){const p=Math.sqrt(Math.max(0,tmp.lengthSq()-t*t));shd=Math.min(shd,sstep(.97,1.03,p/o.R));}}
-  sunL.intensity=.05+3.05*shd;
+  sunL.intensity=.02+4.2*shd;
   // speed streaks, relative to the ship
   const vis=clamp((S.speed-4)/50,0,1)*(title?0:1), len=clamp(S.speed*.02,.12,26), f=tmp2.set(0,0,-1).applyQuaternion(S.q), warp=S.warpS;
   lastS.addScaledVector(f,S.speed*dt); for(const kk of ['x','y','z'])lastS[kk]%=SB;
@@ -174,10 +192,21 @@ function view(dt){
   sg.attributes.position.needsUpdate=sg.attributes.color.needsUpdate=true;
   const br=Math.hypot(S.pos.x,S.pos.z); belt.update(S.pos,S.t,tmp3.set(0,0,0),br>2750&&br<4450&&Math.abs(S.pos.y)<500&&S.warpS<.6);
   tmp.subVectors(S.pos,sat.pos);ice.update(tmp.clone(),S.t,sat.pos,Math.abs(tmp.dot(rn))<26&&tmp.length()<sat.R*2.5);
-  for(const o of list)if(o.orbit)o.orbit.material.opacity=(o===S.target?.42:.17)*(orbitsOn?1:0)*(title?.0:1);
-  renderer.clear();renderer.render(scene,cam);renderer.clearDepth();renderer.render(shipScene,shipCam);
+  for(const o of list)if(o.orbit)o.orbit.material.opacity=(o===S.target?.26:.07)*(orbitsOn?1:0)*(title?.0:1);
+  // light bounced off the nearest world onto the ship
+  let bb=null,bk=0;for(const o of list){if(o.id==='sun'||o.type==='PROBE')continue;const k=(o.R/S.pos.distanceTo(o.pos))**2;if(k>bk){bk=k;bb=o;}}
+  if(bb){amb.position.subVectors(bb.pos,S.pos).normalize();const ph=.5-.5*amb.position.dot(tmp.copy(bb.pos).normalize())*-1;amb.color.set(SHINE[bb.id]||'#9a958d');amb.intensity=Math.min(1,bk*3.2)*1.5*clamp(1-ph+.05,0,1);}
+  // the Sun's glare: fades when something is in front of it, and the eye adapts to it
+  tmp3.set(0,0,0).project(cam);const sd0=cam.position.length();tmp.copy(cam.position).negate().normalize();const fr=tmp.dot(tmp2.set(0,0,-1).applyQuaternion(cam.quaternion));
+  let gt=0;if(fr>0){gt=(1-sstep(.95,1.5,Math.max(Math.abs(tmp3.x),Math.abs(tmp3.y))))*(sstep(1300,2600,sd0)*.75+.12)*Math.min(1,Math.pow(3200/sd0,.35));
+    let bl=1;for(const o of list){if(o.id==='sun')continue;tmp2.subVectors(o.pos,cam.position);const t=tmp2.dot(tmp);if(t<=0||t>sd0)continue;const q=Math.sqrt(Math.max(0,tmp2.lengthSq()-t*t)),sr=400*t/sd0;bl=Math.min(bl,sstep(o.R-sr,o.R+sr,q));}gt*=bl;}
+  glare+=(gt-glare)*damp(9,dt);film.uniforms.uGlare.value.set(tmp3.x,tmp3.y,glare<.003?0:glare);film.uniforms.uT.value=S.t%10;
+  let lit=glare*.9;for(const o of list){if(o.type==='PROBE')continue;tmp2.subVectors(o.pos,cam.position);const d=tmp2.length();if(tmp2.dot(fwd.set(0,0,-1).applyQuaternion(cam.quaternion))>0)lit+=Math.min(1,(o.R/d)**2*(o.id==='sun'?9:5)*(o.id==='sun'?1:clamp(.55+.5*tmp2.dot(o.pos)/d/o.pos.length(),0,1)));}
+  expo+=((1-.72*clamp(lit,0,1))-expo)*damp(1.6,dt);sky.ex.value=expo*1.15;scene.backgroundIntensity=expo;
+  composer.render(dt);
 }
 let orbitsOn=true;
+const SHINE={earth:'#8fb8e8',mars:'#d08a5c',venus:'#f0dcae',jupiter:'#dcc6a4',saturn:'#e6d2a2',uranus:'#bfe6ea',neptune:'#a4cbe6',io:'#e8d88a',titan:'#e0a850'};
 
 // ---------- HUD ----------
 const labels=list.map(b=>{const e=document.createElement('button');e.className='lb';e.tabIndex=-1;e.innerHTML='<i></i><span></span><small class="num"></small>';e.addEventListener('pointerdown',ev=>{ev.stopPropagation();setTarget(b);});$('#labels').append(e);return {b,e,s:e.children[1],d:e.children[2],on:false};});
@@ -204,7 +233,7 @@ function hud(dt){
   $('#thb').style.transform=`scaleX(${S.thr})`;$('#shb').style.transform=`scaleX(${Math.max(0,S.shield)/100})`;$('#shb').style.background=S.shield<35?'#ff6a3d':'';
   $('#hurt').style.opacity=clamp(Math.max(S.heat||0,shake*.7),0,1);
   if(slow){
-    const v=S.speed*KM;$('#spd').innerHTML=`${v>=1e5?(v/1e3).toFixed(0)+',000':(Math.round(v/10)*10).toLocaleString('en-US')}<small>km/s</small>`;
+    const v=S.vel.length()*KM;$('#spd').innerHTML=`${v>=1e5?(v/1e3).toFixed(0)+',000':(Math.round(v/10)*10).toLocaleString('en-US')}<small>km/s</small>`;
     set($('#thn'),Math.round(S.thr*100)+'%');set($('#shn'),Math.round(Math.max(0,S.shield))+'%');
     $('#cnt').textContent=`${found()} of ${list.length} surveyed`;set($('#date'),dateAt(S.t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}));
     const b=S.target;set($('#tn'),b?nameOf(b):'');set($('#td'),b?`${b.secret&&!b.found?'Unidentified':b.kind}, ${dist(surf(b))} away${b.found?', surveyed':''}`:'');
@@ -254,7 +283,7 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return;const c
   if(c==='KeyM'){if(S.mode==='play'||mapOn)toggleMap();return;} if(c==='KeyP'){pause(S.mode==='play');return;}
   if(mapOn&&(c==='Space'||c==='Enter')&&!e.target.closest('button')){e.preventDefault();toggleMap(false);toggleWarp();return;}
   if(S.mode!=='play')return; input.keys.add(c);
-  if(c==='Space')toggleWarp(); if(c==='KeyX'){if(S.warp)endWarp();S.thr=0;} if(c==='KeyO')orbitsOn=!orbitsOn; if(c==='KeyN')mute();
+  if(c==='Space')toggleWarp(); if(c==='KeyX'){if(S.warp)endWarp();S.thr=0;} if(c==='KeyV')cockpit=!cockpit; if(c==='KeyO')orbitsOn=!orbitsOn; if(c==='KeyN')mute();
   if(c==='Tab'||c==='KeyT'){const o=[...list].sort((a,b)=>surf(a)-surf(b));const pool=o.filter(b=>!b.found);const l=pool.length?pool:o;S.cyc=(S.cycT===S.target?(S.cyc||0)+1:0)%l.length;let b=l[S.cyc];if(b===S.target&&l.length>1){S.cyc=(S.cyc+1)%l.length;b=l[S.cyc];}setTarget(b);S.cycT=b;}
 });
 addEventListener('keyup',e=>input.keys.delete(e.code));
@@ -274,20 +303,21 @@ $('#mute').onclick=mute;$('#inv').onclick=()=>{S.inv=!S.inv;inv();save();};$('#b
 $('#bpause').onclick=()=>pause(true);$('#res').onclick=()=>pause(false);$('#econt').onclick=()=>{$('#end').classList.remove('on');S.mode='play';};$('#card .x').onclick=()=>$('#card').classList.remove('on');
 let armed=false;$('#reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='Erase progress?';setTimeout(()=>{armed=false;e.target.textContent='Start over';},3000);return;}list.forEach(b=>{b.found=false;b.scan=0;});S.play=0;S.done=false;S.target=byId.earth;save();spawn();pause(false);$('#card').classList.remove('on');};
 for(const b of document.querySelectorAll('button'))b.addEventListener('click',()=>b.blur());
-const CTL='<div class="touch-only" style="grid-column:1/-1">Drag anywhere to steer. Use Faster and Slower for speed, and Warp to travel to your target. Tap a name to target it.</div>'+[['Mouse or arrows','Steer'],['W / S','Throttle up / down'],['Shift','Boost'],['Space','Warp to target, or cancel'],['Tab','Next target (or click a name)'],['A / D','Roll'],['M','Map'],['O','Show or hide orbits']].map(([k,v])=>`<div class="key-only"><kbd>${k}</kbd></div><div class="key-only">${v}</div>`).join('');
+const CTL='<div class="touch-only" style="grid-column:1/-1">Drag anywhere to steer. Use Faster and Slower for speed, and Warp to travel to your target. Tap a name to target it.</div>'+[['Mouse or arrows','Steer'],['W / S','Throttle up / down'],['Shift','Boost'],['Space','Warp to target, or cancel'],['Tab','Next target (or click a name)'],['A / D','Roll'],['M','Map'],['V','Cockpit or outside view'],['O','Show or hide orbits']].map(([k,v])=>`<div class="key-only"><kbd>${k}</kbd></div><div class="key-only">${v}</div>`).join('');
 $('#ctl').innerHTML=$('#ctl2').innerHTML=CTL; if(found())$('#go').textContent=`Continue, ${found()} of ${list.length} surveyed`;
 function start(){if(S.mode!=='title')return;A.startAudio();S.mode='play';document.body.classList.remove('title');camQ.copy(cam.quaternion);parkMouse();}
 $('#go').onclick=start;
 
 // ---------- loop ----------
-let last=0,avg=16,fr=0;
+let needDpr=0,last=0,avg=16,fr=0;
 function frame(now){
   requestAnimationFrame(frame);const raw=now-last;last=now;const dt=clamp(raw/1000,.001,.05);
   if(window.__hold)return;
   if(S.mode==='map'||S.mode==='pause'){return;}
+  if(needDpr){dpr=needDpr;needDpr=0;resize();} // resizing clears the canvas, so only do it right before drawing
   sim(dt);view(dt);if(S.mode!=='title'){hud(dt);A.engine(S.thr,S.warpS);}
   // drop resolution if the machine cannot keep up
-  if(raw<400){avg+=(raw-avg)*.05;if(++fr>90&&avg>26&&dpr>.7){dpr=Math.max(.7,dpr*.82);fr=0;resize();}}
+  if(raw<400){avg+=(raw-avg)*.05;if(++fr>90&&avg>26&&dpr>.7){needDpr=Math.max(.7,dpr*.82);fr=0;}else if(fr>240&&avg>30&&bloom.enabled){bloom.enabled=false;}}
 }
 setInterval(()=>{if(S.mode==='play')save();},15000);
 window.game={S,list,byId,sim,view,hud,setTarget,toggleWarp,spawn,start,cam,resize,setDpr:v=>{dpr=v;resize();}};
